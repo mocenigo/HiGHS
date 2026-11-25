@@ -121,21 +121,18 @@ Int Numeric::backwardSolve(double* x) const {
   return kRetOk;
 }
 
-#define SOLVE_MULTIPLE(f)                                        \
-  if (k == 1)                                                    \
-    return f(x);                                                 \
-  else {                                                         \
-    highs::parallel::TaskGroup tg;                               \
-    const Int n = S_->size();                                    \
-    std::atomic<bool> fail{false};                               \
-    for (Int i = 0; i < k; ++i) {                                \
-      tg.spawn([=, &fail]() {                                    \
-        Int status = f(&x[i * n]);                               \
-        if (status) fail.store(true, std::memory_order_relaxed); \
-      });                                                        \
-    }                                                            \
-    tg.taskWait();                                               \
-    return fail;                                                 \
+// Multiple rhs are solved one after the other: the workspace of the solve
+// handler is shared by all solves, so they cannot run concurrently. Each solve
+// may still be parallel internally.
+#define SOLVE_MULTIPLE(f)            \
+  if (k == 1)                        \
+    return f(x);                     \
+  else {                             \
+    const Int n = S_->size();        \
+    bool fail = false;               \
+    for (Int i = 0; i < k; ++i)      \
+      if (f(&x[i * n])) fail = true; \
+    return fail;                     \
   }
 
 Int Numeric::solve(double* x, Int k) const { SOLVE_MULTIPLE(solve); }
