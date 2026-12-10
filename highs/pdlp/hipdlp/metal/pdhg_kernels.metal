@@ -5,7 +5,9 @@
 // directly, converted once by the typed copy (gpuMemcpy), so the kernels
 // read them without a per-access decode. This gives about 48 bits of
 // precision, against 53 for double, and the exponent range of float. The
-// host side never sees the float-float format.
+// host side never sees the float-float format. Range: squared sums overflow
+// the float exponent above ~1.8e19, and values below ~1e-30 lose their low
+// word.
 //
 // The float-float algorithms need IEEE-exact float arithmetic: the library
 // must be compiled with fast math disabled (see metal_backend.mm).
@@ -448,11 +450,7 @@ kernel void check_dual(device df64* partials [[buffer(0)]],
 // Halpern mode. The step size is read from device memory, so that a recorded
 // graph picks up its current value.
 // ============================================================================
-struct CountArgs {
-  uint n;
-};
-
-// HalpernArgs extends CountArgs with the blend inputs, so the anchor blend
+// HalpernArgs carries the blend inputs, so the anchor blend
 // can be fused into the primal/dual half-steps (one launch per half-step
 // instead of a separate halpern_blend pass over both vectors).
 struct HalpernArgs {
@@ -596,27 +594,3 @@ kernel void halpern_dual_major(device df64* current [[buffer(0)]],
                         a.one_minus_rho));
 }
 
-struct BlendArgs {
-  df64 rho;
-  df64 one_minus_rho;
-  int k_offset;
-  uint n;
-};
-
-// current = w * (rho * reflected + (1 - rho) * current) + (1 - w) * initial
-// with w = k / (k + 1)
-kernel void halpern_blend(device df64* current [[buffer(0)]],
-                          device const df64* reflected [[buffer(1)]],
-                          device const df64* initial [[buffer(2)]],
-                          device const int* halpern_iteration [[buffer(3)]],
-                          constant BlendArgs& a [[buffer(4)]],
-                          uint i [[thread_position_in_grid]]) {
-  if (i >= a.n) return;
-  const int k = halpern_iteration[0] + a.k_offset;
-  const df64 weight = df_div(df_from_int(k), df_from_int(k + 1));
-  const df64 one_minus_weight = df_sub(df64(1.0f, 0.0f), weight);
-  const df64 blended = df_add(df_mul(a.rho, ld(reflected, i)),
-                              df_mul(a.one_minus_rho, ld(current, i)));
-  st(current, i, df_add(df_mul(weight, blended),
-                        df_mul(one_minus_weight, ld(initial, i))));
-}

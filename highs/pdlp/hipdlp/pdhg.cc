@@ -1135,7 +1135,7 @@ void PDLPSolver::performHalpernPdhgStepGpu(bool is_major, int k_offset) {
                         k_offset, params_.halpern_gamma, a_num_rows_,
                         gpu_stream_);
   return;
-#endif
+#else
 
   if (is_major) {
     launchKernelHalpernPrimalMajor_wrapper(
@@ -1172,6 +1172,7 @@ void PDLPSolver::performHalpernPdhgStepGpu(bool is_major, int k_offset) {
   launchKernelHalpernBlend_wrapper(d_y_current_, d_y_next_ /*reflected*/,
                                    d_y_anchor_, d_halpern_iteration_, k_offset,
                                    rho, a_num_rows_, gpu_stream_);
+#endif  // !USE_METAL
 }
 #endif
 

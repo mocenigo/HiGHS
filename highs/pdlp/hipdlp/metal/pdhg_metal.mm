@@ -34,15 +34,6 @@ struct CheckArgs {
   uint32_t has_scale;
   uint32_t use_halpern_slack;
 };
-struct CountArgs {
-  uint32_t n;
-};
-struct BlendArgs {
-  Df64 rho;
-  Df64 one_minus_rho;
-  int32_t k_offset;
-  uint32_t n;
-};
 struct HalpernArgs {
   uint32_t n;
   Df64 rho;
@@ -54,8 +45,6 @@ static_assert(sizeof(StepArgs) == 16, "StepArgs must match the kernels");
 static_assert(sizeof(AveragesArgs) == 16, "AveragesArgs must match the kernels");
 static_assert(sizeof(ScaleArgs) == 16, "ScaleArgs must match the kernels");
 static_assert(sizeof(CheckArgs) == 24, "CheckArgs must match the kernels");
-static_assert(sizeof(CountArgs) == 4, "CountArgs must match the kernels");
-static_assert(sizeof(BlendArgs) == 24, "BlendArgs must match the kernels");
 static_assert(sizeof(HalpernArgs) == 32, "HalpernArgs must match the kernels");
 
 uint32_t count(int n) { return static_cast<uint32_t>(n > 0 ? n : 0); }
@@ -175,65 +164,6 @@ void launchCheckConvergenceKernels_wrapper(
   results[1] = toDf64(dual[0]);
   results[2] = toDf64(dual[1]);
   results[3] = toDf64(primal[1] + dual[2]);
-}
-
-void launchKernelHalpernPrimalMinor_wrapper(
-    const double* d_current_primal, double* d_reflected_primal,
-    const double* d_dual_product, const double* d_objective,
-    const double* d_var_lb, const double* d_var_ub, const double* d_step_size,
-    int n, gpuStream_t stream) {
-  const HalpernArgs a{count(n), Df64{0.0f, 0.0f}, Df64{0.0f, 0.0f}, 0, 0};
-  launchKernel("halpern_primal_minor", n, stream, a, d_current_primal,
-               d_reflected_primal, d_dual_product, d_objective, d_var_lb,
-               d_var_ub, d_step_size, static_cast<const double*>(nullptr), static_cast<const int*>(nullptr));
-}
-
-void launchKernelHalpernPrimalMajor_wrapper(
-    const double* d_current_primal, double* d_pdhg_primal,
-    double* d_reflected_primal, const double* d_dual_product,
-    const double* d_objective, const double* d_var_lb, const double* d_var_ub,
-    const double* d_step_size, int n, double* d_dual_slack,
-    gpuStream_t stream) {
-  const HalpernArgs a{count(n), Df64{0.0f, 0.0f}, Df64{0.0f, 0.0f}, 0, 0};
-  launchKernel("halpern_primal_major", n, stream, a, d_current_primal,
-               d_pdhg_primal, d_reflected_primal, d_dual_product, d_objective,
-               d_var_lb, d_var_ub, d_step_size, d_dual_slack, static_cast<const double*>(nullptr), static_cast<const int*>(nullptr));
-}
-
-void launchKernelHalpernDualMinor_wrapper(const double* d_current_dual,
-                                          double* d_reflected_dual,
-                                          const double* d_primal_product,
-                                          const double* d_rhs,
-                                          const bool* d_is_equality,
-                                          const double* d_step_size, int n,
-                                          gpuStream_t stream) {
-  const HalpernArgs a{count(n), Df64{0.0f, 0.0f}, Df64{0.0f, 0.0f}, 0, 0};
-  launchKernel("halpern_dual_minor", n, stream, a, d_current_dual,
-               d_reflected_dual, d_primal_product, d_rhs, d_is_equality,
-               d_step_size, static_cast<const double*>(nullptr), static_cast<const int*>(nullptr));
-}
-
-void launchKernelHalpernDualMajor_wrapper(
-    const double* d_current_dual, double* d_pdhg_dual, double* d_reflected_dual,
-    const double* d_primal_product, const double* d_rhs,
-    const bool* d_is_equality, const double* d_step_size, int n,
-    gpuStream_t stream) {
-  const HalpernArgs a{count(n), Df64{0.0f, 0.0f}, Df64{0.0f, 0.0f}, 0, 0};
-  launchKernel("halpern_dual_major", n, stream, a, d_current_dual, d_pdhg_dual,
-               d_reflected_dual, d_primal_product, d_rhs, d_is_equality,
-               d_step_size, static_cast<const double*>(nullptr), static_cast<const int*>(nullptr));
-}
-
-void launchKernelHalpernBlend_wrapper(double* d_current,
-                                      const double* d_reflected,
-                                      const double* d_initial,
-                                      const int* d_halpern_iteration,
-                                      int k_offset, double reflection_coeff,
-                                      int n, gpuStream_t stream) {
-  launchKernel("halpern_blend", n, stream,
-               BlendArgs{toDf64(reflection_coeff),
-                         toDf64(1.0 - reflection_coeff), k_offset, count(n)},
-               d_current, d_reflected, d_initial, d_halpern_iteration);
 }
 
 }  // extern "C"
