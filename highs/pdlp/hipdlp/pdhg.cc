@@ -1136,7 +1136,6 @@ void PDLPSolver::performHalpernPdhgStepGpu(bool is_major, int k_offset) {
                         gpu_stream_);
   return;
 #else
-
   if (is_major) {
     launchKernelHalpernPrimalMajor_wrapper(
         d_x_current_, d_pdhg_primal_, d_x_next_ /*reflected*/,
