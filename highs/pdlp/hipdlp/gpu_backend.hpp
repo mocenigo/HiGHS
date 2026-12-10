@@ -100,6 +100,8 @@ using gpuGraphExec_t = hipGraphExec_t;
 #define gpuGraphExecDestroy(ge) hipGraphExecDestroy(ge)
 
 #elif defined(USE_METAL)
+#include <type_traits>
+
 #include "metal/metal_runtime.h"
 
 #define GPU_BACKEND_NAME "Metal"
@@ -115,10 +117,24 @@ using gpuSparseStatus_t = metalStatus_t;
 
 #define gpuMalloc(ptr, size) metalMalloc(ptr, size)
 #define gpuFree(ptr) metalFree(ptr)
-#define gpuMemcpy(dst, src, size, kind) metalMemcpy(dst, src, size, kind)
+// Device vectors hold float-floats, so the copy converts when the host side
+// is double; every other type (indices, bools, ints) is copied raw. A struct
+// containing doubles must be copied field by field, as pdhg.cc does for its
+// step parameters under USE_METAL.
+template <typename D, typename S>
+metalError_t metalMemcpyTyped(D* dst, const S* src, size_t size,
+                              metalMemcpyKind kind) {
+  const bool df64 =
+      (kind == metalMemcpyHostToDevice &&
+       std::is_same<typename std::remove_cv<S>::type, double>::value) ||
+      (kind == metalMemcpyDeviceToHost &&
+       std::is_same<typename std::remove_cv<D>::type, double>::value);
+  return metalMemcpyDf(dst, src, size, kind, df64);
+}
+#define gpuMemcpy metalMemcpyTyped
 // Waits for the queued work, as does every copy of the Metal backend
 #define gpuMemcpyAsync(dst, src, size, kind, stream) \
-  metalMemcpy(dst, src, size, kind)
+  metalMemcpyTyped(dst, src, size, kind)
 #define gpuMemset(ptr, val, size) metalMemset(ptr, val, size)
 #define gpuMemsetAsync(ptr, val, size, stream) \
   metalMemsetAsync(ptr, val, size, stream)

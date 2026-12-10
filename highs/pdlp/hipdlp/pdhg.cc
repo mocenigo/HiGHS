@@ -610,11 +610,23 @@ void PDLPSolver::solve(std::vector<double>& x, std::vector<double>& y) {
 
     // -- Step 1 (Major, isolated for restart-FPE check) --
 #if defined(CUPDLP_GPU) || defined(HIPDLP_GPU)
+#ifdef USE_METAL
+    // Device doubles are stored as float-float, so the step sizes go
+    // through the typed copy one field at a time (a raw struct copy would
+    // write double bits into float-pair storage).
+    GPU_CHECK(gpuMemcpy(&d_step_params_->primal_step, &stepsize_.primal_step,
+                        sizeof(double), gpuMemcpyHostToDevice));
+    GPU_CHECK(gpuMemcpy(&d_step_params_->dual_step, &stepsize_.dual_step,
+                        sizeof(double), gpuMemcpyHostToDevice));
+    GPU_CHECK(gpuMemcpy(&d_step_params_->halpern_iteration, &halpern_iteration_,
+                        sizeof(int), gpuMemcpyHostToDevice));
+#else
     GpuStepParams h_step_params{stepsize_.primal_step, stepsize_.dual_step,
                                 static_cast<int>(halpern_iteration_)};
     GPU_CHECK(gpuMemcpyAsync(d_step_params_, &h_step_params,
                              sizeof(GpuStepParams), gpuMemcpyHostToDevice,
                              gpu_stream_));
+#endif
     performHalpernPdhgStepGpu(true, 1);
 #else
     performHalpernPdhgStep(true, 1);
