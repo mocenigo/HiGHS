@@ -5,6 +5,9 @@
 #include "mip/HighsCliqueTable.h"
 #include "mip/HighsConflictPool.h"
 #include "mip/HighsImplications.h"
+#include "mip/HighsLpAggregator.h"
+#include "mip/HighsTransformedLp.h"
+#include "mip/HighsFlowCoverSeparator.h"
 #include "mip/HighsMipSolver.h"
 #include "mip/HighsMipSolverData.h"
 
@@ -3333,4 +3336,72 @@ TEST_CASE("presolve-scaled-row-activity-infeasible",
     REQUIRE(highs.passModel(lp) == HighsStatus::kOk);
     solve(highs, presolve, HighsModelStatus::kOptimal, 67573.0 / 4096.0);
   }
+}
+
+TEST_CASE("MIP-FlowCover-separator", "[highs_test_mip_solver]") {
+  highs::parallel::initialize_scheduler(1);
+  Highs highs;
+  highs.setOptionValue("output_flag", false);
+
+  for (HighsInt j = 0; j < 3; ++j) {
+    highs.addCol(-1, 0, 1, 0, nullptr, nullptr);
+    highs.changeColIntegrality(j, HighsVarType::kInteger);
+  }
+  HighsInt cols[] = {0, 1, 2};
+
+  // 6 x + 6 y - s <= 10 with continuous slack s. The LP takes
+  // x+y=5/3 at s=0. Taking both binaries requires s >= 2.
+  highs.changeColIntegrality(2, HighsVarType::kContinuous);
+  highs.changeColBounds(2, 0, 4);
+  highs.changeColCost(2, 1);
+  double weights[] = {-6, -6, 1};
+  highs.addRow(-10, kHighsInf, 3, cols, weights);
+
+  HighsLp lp = highs.getLp();
+  lp.ensureColwise();
+  HighsCallback callback(&highs);
+  HighsSolution solution;
+  HighsProfiling profiling;
+  HighsMipSolver mip(callback, highs.getOptions(), lp, solution);
+  mip.timer_.start();
+  profiling.initialize(mip.timer_, true, true);
+  mip.setProfiling(&profiling);
+  mip.mipdata_.reset(new HighsMipSolverData(mip));
+  HighsMipSolverData& data = *mip.mipdata_;
+  data.init();
+  data.setupDomainPropagation();
+  data.uplocks.assign(lp.num_col_, 1);
+  data.downlocks.assign(lp.num_col_, 1);
+  data.rowintegral.assign(lp.num_row_, false);
+  for (HighsInt j = 0; j < lp.num_col_; ++j) {
+    if (mip.isColIntegral(j))
+      data.integral_cols.push_back(j);
+    else
+      data.continuous_cols.push_back(j);
+  }
+
+  HighsLpRelaxation& relaxation = data.getLp();
+  relaxation.setProfiling(&profiling);
+  relaxation.loadModel();
+  REQUIRE(relaxation.resolveLp() == HighsLpRelaxation::Status::kOptimal);
+  HighsTransformedLp transLp(relaxation, data.implications, data.getDomain());
+  HighsLpAggregator aggregator(relaxation);
+  HighsCutPool& pool = data.getCutPool();
+  HighsFlowCoverSeparator separator(mip);
+  separator.separateLpSolution(relaxation, aggregator, transLp, pool);
+  REQUIRE(pool.getNumCuts() == 1);
+  HighsInt len;
+  const HighsInt* indices;
+  const double* values;
+  pool.getCut(0, len, indices, values);
+  std::vector<double> coefficients(lp.num_col_, 0.0);
+  for (HighsInt k = 0; k < len; ++k) coefficients[indices[k]] = values[k];
+
+  // The lifted inequality is 2x + 2y - s <= 2, up to scaling.
+  const double rhs = pool.getRhs()[0];
+  REQUIRE(rhs > 0);
+  REQUIRE(coefficients[0] == rhs);
+  REQUIRE(coefficients[1] == rhs);
+  REQUIRE(coefficients[2] == -0.5 * rhs);
+  highs.resetThreadScheduler(true);
 }
