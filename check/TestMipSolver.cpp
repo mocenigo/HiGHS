@@ -5,6 +5,9 @@
 #include "mip/HighsCliqueTable.h"
 #include "mip/HighsConflictPool.h"
 #include "mip/HighsImplications.h"
+#include "mip/HighsLpAggregator.h"
+#include "mip/HighsTransformedLp.h"
+#include "mip/HighsGubCoverSeparator.h"
 #include "mip/HighsMipSolver.h"
 #include "mip/HighsMipSolverData.h"
 
@@ -3333,4 +3336,72 @@ TEST_CASE("presolve-scaled-row-activity-infeasible",
     REQUIRE(highs.passModel(lp) == HighsStatus::kOk);
     solve(highs, presolve, HighsModelStatus::kOptimal, 67573.0 / 4096.0);
   }
+}
+
+TEST_CASE("MIP-GubCover-separator", "[highs_test_mip_solver]") {
+  highs::parallel::initialize_scheduler(1);
+  Highs highs;
+  highs.setOptionValue("output_flag", false);
+
+  // x + (1-y) <= 1. Each of these literals consumes at least 6
+  // units, so a capacity of 10 excludes selecting either alongside z.
+  for (HighsInt j = 0; j < 3; ++j) {
+    highs.addCol(j == 1 ? 1 : -1, 0, 1, 0, nullptr, nullptr);
+    highs.changeColIntegrality(j, HighsVarType::kInteger);
+  }
+  HighsInt cols[] = {0, 1, 2};
+  double clique[] = {1, -1};
+  double weights[] = {6, -8, 6};
+  highs.addRow(-kHighsInf, 0, 2, cols, clique);
+  highs.addRow(-kHighsInf, 2, 3, cols, weights);
+
+  HighsLp lp = highs.getLp();
+  lp.ensureColwise();
+  HighsCallback callback(&highs);
+  HighsSolution solution;
+  HighsProfiling profiling;
+  HighsMipSolver mip(callback, highs.getOptions(), lp, solution);
+  mip.timer_.start();
+  profiling.initialize(mip.timer_, true, true);
+  mip.setProfiling(&profiling);
+  mip.mipdata_.reset(new HighsMipSolverData(mip));
+  HighsMipSolverData& data = *mip.mipdata_;
+  data.init();
+  data.setupDomainPropagation();
+  data.uplocks.assign(lp.num_col_, 1);
+  data.downlocks.assign(lp.num_col_, 1);
+  data.rowintegral.assign(lp.num_row_, false);
+  for (HighsInt j = 0; j < lp.num_col_; ++j) {
+    if (mip.isColIntegral(j))
+      data.integral_cols.push_back(j);
+    else
+      data.continuous_cols.push_back(j);
+  }
+
+  HighsCliqueTable::CliqueVar pair[] = {{0, 1}, {1, 0}};
+  data.cliquetable.doAddClique(pair, 2, false);
+
+  HighsLpRelaxation& relaxation = data.getLp();
+  relaxation.setProfiling(&profiling);
+  relaxation.loadModel();
+  REQUIRE(relaxation.resolveLp() == HighsLpRelaxation::Status::kOptimal);
+  HighsTransformedLp transLp(relaxation, data.implications, data.getDomain());
+  HighsLpAggregator aggregator(relaxation);
+  HighsCutPool& pool = data.getCutPool();
+  HighsGubCoverSeparator separator(mip);
+  separator.separateLpSolution(relaxation, aggregator, transLp, pool);
+  REQUIRE(pool.getNumCuts() == 1);
+  HighsInt len;
+  const HighsInt* indices;
+  const double* values;
+  pool.getCut(0, len, indices, values);
+  std::vector<double> coefficients(lp.num_col_, 0.0);
+  for (HighsInt k = 0; k < len; ++k) coefficients[indices[k]] = values[k];
+
+  REQUIRE(pool.getRhs()[0] == 0);
+  REQUIRE(coefficients[0] == 1);
+  REQUIRE(coefficients[1] == -1);
+  REQUIRE(coefficients[2] == 1);
+
+  highs.resetThreadScheduler(true);
 }
