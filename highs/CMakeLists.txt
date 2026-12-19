@@ -52,8 +52,8 @@ if(NOT FAST_BUILD)
 
   # on UNIX system the 'lib' prefix is automatically added
   set_target_properties(libhighs PROPERTIES
-    OUTPUT_NAME "highs"
-    PDB_NAME "libhighs"
+    OUTPUT_NAME "tzhighs"
+    PDB_NAME "libtzhighs"
   )
 
   if(ZLIB AND ZLIB_FOUND)
@@ -164,7 +164,9 @@ else()
       SOVERSION ${HIGHS_VERSION_MAJOR}.${HIGHS_VERSION_MINOR})
   endif()
 
-  set_target_properties(highs PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  set_target_properties(highs PROPERTIES
+    OUTPUT_NAME "tzhighs"
+    POSITION_INDEPENDENT_CODE ON)
 
   if(CMAKE_INTERPROCEDURAL_OPTIMIZATION AND NOT BUILD_SHARED_LIBS AND LINUX
      AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

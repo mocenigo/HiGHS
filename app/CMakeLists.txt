@@ -25,7 +25,7 @@ if(FAST_BUILD)
       target_compile_options(highs-bin PUBLIC "-Wno-unused-const-variable")
     endif()
 
-    set_target_properties(highs-bin PROPERTIES OUTPUT_NAME highs)
+    set_target_properties(highs-bin PROPERTIES OUTPUT_NAME tzhighs)
     set_target_properties(highs-bin PROPERTIES UNITY_BUILD OFF)
 
     target_compile_features(highs-bin PRIVATE cxx_std_11)
@@ -120,7 +120,7 @@ else()
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/app>
   )
 
-  set_target_properties(highs PROPERTIES UNITY_BUILD OFF)
+  set_target_properties(highs PROPERTIES UNITY_BUILD OFF OUTPUT_NAME tzhighs)
   # install the binary
   install(TARGETS highs EXPORT highs-targets
     RUNTIME)

@@ -52,11 +52,11 @@ bool HighsExternalApi::tryLoad(const std::string& directory,
 
     // Load library
 #if defined(_WIN32) || defined(_WIN64)
-    const char* library_filename = "highs_extras.dll";
+    const char* library_filename = "tzhighs_extras.dll";
 #elif defined(__APPLE__)
-    const char* library_filename = "libhighs_extras.dylib";
+    const char* library_filename = "libtzhighs_extras.dylib";
 #else
-    const char* library_filename = "libhighs_extras.so";
+    const char* library_filename = "libtzhighs_extras.so";
 #endif
 
     bool ok = (search_if_empty || directory.empty() == false) &&

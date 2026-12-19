@@ -48,8 +48,9 @@ cd TZ-HiGHS
 pip install .
 ```
 
-For the C++ library and the `highs` executable, build with CMake and `-DHIPO=ON`
-as described in the [HiGHS documentation](https://ergo-code.github.io/HiGHS/).
+For the C++ library and the `tzhighs` executable (the shared libraries install
+as `libtzhighs` and `libtzhighs_extras`), build with CMake and `-DHIPO=ON` as
+described in the [HiGHS documentation](https://ergo-code.github.io/HiGHS/).
 
 ## Using it
 

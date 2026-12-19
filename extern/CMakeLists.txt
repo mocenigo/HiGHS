@@ -60,7 +60,7 @@ target_compile_features(highs_extras PUBLIC cxx_std_11)
 
 set_target_properties(highs_extras PROPERTIES
     CXX_EXTENSIONS OFF
-    OUTPUT_NAME "highs_extras"
+    OUTPUT_NAME "tzhighs_extras"
     POSITION_INDEPENDENT_CODE ON)
 
 target_include_directories(highs_extras PUBLIC
@@ -106,7 +106,7 @@ if(BUILD_SHARED_EXTRAS_LIB)
       INSTALL_RPATH "${highs_extras_rpath}"
       INSTALL_RPATH_USE_LINK_PATH TRUE)
   else()
-    # no "lib" prefix with MinGW: the loader looks for highs_extras.dll
+    # no "lib" prefix with MinGW: the loader looks for tzhighs_extras.dll
     set_target_properties(highs_extras PROPERTIES
       PREFIX ""
       WINDOWS_EXPORT_ALL_SYMBOLS OFF)

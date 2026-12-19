@@ -15,7 +15,7 @@ concurrency:
 env:
   # GCC's ASan reports a false positive odr-violation for libstdc++ inline
   # globals (e.g. shared_ptr's __tag) present in both unit_tests and
-  # libhighs.so; level 1 still reports globals whose sizes differ
+  # libtzhighs.so; level 1 still reports globals whose sizes differ
   ASAN_OPTIONS: detect_odr_violation=1
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
       - name: Run
         working-directory: ${{github.workspace}}/build
         shell: bash
-        run: ./bin/highs $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./bin/tzhighs $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Test
         working-directory: ${{github.workspace}}/build
@@ -90,7 +90,7 @@ jobs:
       - name: Run
         working-directory: ${{github.workspace}}/build
         shell: bash
-        run: ./bin/highs $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./bin/tzhighs $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Test
         working-directory: ${{github.workspace}}/build
@@ -121,7 +121,7 @@ jobs:
       - name: Run
         working-directory: ${{github.workspace}}/build
         shell: bash
-        run: ./bin/highs $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./bin/tzhighs $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Test
         working-directory: ${{github.workspace}}/build
@@ -171,7 +171,7 @@ jobs:
 
       - name: Test executable
         working-directory: ${{github.workspace}}/build
-        run: ./bin/highs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./bin/tzhighs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Test
         working-directory: ${{github.workspace}}/build
@@ -208,7 +208,7 @@ jobs:
 
       - name: Test executable
         working-directory: ${{github.workspace}}/build
-        run: ./bin/highs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./bin/tzhighs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Test
         working-directory: ${{github.workspace}}/build

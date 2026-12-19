@@ -27,7 +27,7 @@
 
       # Build the binary
       highs-binary = with pkgs; stdenv.mkDerivation {
-        pname = "highs";
+        pname = "tzhighs";
         inherit version;
         src = pkgs.lib.cleanSource ./.;
         nativeBuildInputs = [

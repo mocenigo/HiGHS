@@ -46,16 +46,16 @@ class HighsExtrasFeatureInfo:
 
 
 class HighsExtrasLibrary:
-    """Wrapper around the highs_extras shared library."""
+    """Wrapper around the tzhighs_extras shared library."""
 
     @cached_property
     def handle(self) -> ctypes.CDLL:
         if sys.platform == "win32":
-            library_name = "highs_extras.dll"
+            library_name = "tzhighs_extras.dll"
         elif sys.platform == "darwin":
-            library_name = "libhighs_extras.dylib"
+            library_name = "libtzhighs_extras.dylib"
         else:
-            library_name = "libhighs_extras.so"
+            library_name = "libtzhighs_extras.so"
 
         library_path = _PACKAGE_DIR / library_name
         if not library_path.is_file():

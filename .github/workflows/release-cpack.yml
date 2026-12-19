@@ -28,7 +28,7 @@ jobs:
           cd build && cpack
 
       - name: Test
-        run: ./build/bin/highs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./build/bin/tzhighs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
@@ -52,7 +52,7 @@ jobs:
           cd build && cpack
 
       - name: Test
-        run: ./build/bin/highs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./build/bin/tzhighs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
@@ -99,7 +99,7 @@ jobs:
           cd build && cpack
 
       - name: Test
-        run: ./build/bin/highs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
+        run: ./build/bin/tzhighs --solver=hipo $GITHUB_WORKSPACE/check/instances/afiro.mps
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

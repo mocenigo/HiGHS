@@ -154,9 +154,9 @@ set(DEBUG_MEMORY "Off" CACHE STRING "Sanitizers")
 if (NOT DEBUG_MEMORY STREQUAL "Off" AND BUILD_SHARED_EXTRAS_LIB)
   # On Apple platforms, sanitizer runtimes interpose dlopen() such that the
   # "@loader_path" token used to locate the highs_extras plugin resolves
-  # relative to the sanitizer runtime itself rather than libhighs, so the
+  # relative to the sanitizer runtime itself rather than libtzhighs, so the
   # dynamic load fails. On Linux, HighsDynamicLibrary::load() dlopen()s
-  # "libhighs_extras.so" by bare filename, and dlopen() never consults the
+  # "libtzhighs_extras.so" by bare filename, and dlopen() never consults the
   # calling executable's own DT_RUNPATH (that only applies to resolving its
   # own DT_NEEDED entries), so the plugin isn't found unless it happens to
   # already be on LD_LIBRARY_PATH or a system library path. Statically link
@@ -689,7 +689,7 @@ set(HIGHS_PC_LIBS_PRIVATE "")
 set(HIGHS_PC_REQUIRES_PRIVATE "")
 if(NOT BUILD_SHARED_LIBS)
   if(FAST_BUILD AND NOT BUILD_SHARED_EXTRAS_LIB)
-    set(HIGHS_PC_LIBS_PRIVATE "-lhighs_extras")
+    set(HIGHS_PC_LIBS_PRIVATE "-ltzhighs_extras")
   endif()
   if(ZLIB AND ZLIB_FOUND)
     if(APPLE)
